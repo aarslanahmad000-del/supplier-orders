@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Supplier Orders</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Supplier Orders">
+<meta name="theme-color" content="#0f766e">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e5e7eb;--brand:#0f766e;--brand-ink:#fff;--pend:#b45309;--pend-bg:#fef3c7;--ext:#1d4ed8;--ext-bg:#dbeafe;--ok:#15803d;--ok-bg:#dcfce7;--bad:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#181b21;--ink:#eef0f3;--mut:#9aa1ad;--line:#2a2f38;--brand:#2dd4bf;--brand-ink:#04211e;--pend:#fbbf24;--pend-bg:#3a2a07;--ext:#93c5fd;--ext-bg:#14274a;--ok:#86efac;--ok-bg:#0f2e1a;--bad:#fca5a5}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:560px;margin:0 auto;padding:14px 14px 0}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 12px;gap:8px}
+header.top h1{font-size:20px;margin:0}
+header.top small{color:var(--mut);display:block;word-break:break-all}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:19px}
+.stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.stat.p b{color:var(--pend)}.stat.e b{color:var(--ext)}.stat.r b{color:var(--ok)}
+h2{font-size:15px;margin:16px 2px 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;gap:8px;align-items:center}
+.sp{flex:1;min-width:0}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.p{background:var(--pend-bg);color:var(--pend)}.pill.e{background:var(--ext-bg);color:var(--ext)}.pill.d{background:var(--ok-bg);color:var(--ok)}
+.mut{color:var(--mut);font-size:13px}
+.bar{height:7px;border-radius:7px;background:var(--line);overflow:hidden;margin:10px 0 8px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;color:var(--mut)}
+.nums b{display:block;font-size:17px;color:var(--ink)}
+.nums .p b{color:var(--pend)}.nums .e b{color:var(--ext)}
+button,.btn{font:inherit;border:0;border-radius:12px;padding:11px 14px;background:var(--brand);color:var(--brand-ink);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.sm{padding:7px 11px;font-size:14px;border-radius:10px}
+button.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+button.block{width:100%}
+button:disabled{opacity:.5}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 13px;font-size:14px;font-weight:500}
+.chip.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs .in{display:flex;width:100%;max-width:560px}
+nav.tabs button{flex:1;background:none;color:var(--mut);border-radius:0;padding:10px 2px 9px;font-size:12px;font-weight:600}
+nav.tabs button b{display:block;font-size:20px;line-height:1.1}
+nav.tabs button.on{color:var(--brand)}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.rec{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.hint{font-size:12.5px;color:var(--ext);margin-top:4px}
+.empty{text-align:center;color:var(--mut);padding:34px 10px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:20;max-width:90%}
+.line-row{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:var(--bg)}
+.two{display:grid;grid-template-columns:1fr 100px;gap:8px}
+.three{display:grid;grid-template-columns:1fr 80px 90px;gap:8px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.bigimg{width:100%;border-radius:10px;border:1px solid var(--line)}
+.money{font-variant-numeric:tabular-nums}
+.due b{color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top"><div class="sp"><h1>Supplier Orders</h1><small id="sub">Loading...</small></div><div class="row"></div></header>
+  <div id="main"></div>
+</div>
+<nav class="tabs"><div class="in">
+  <button id="t-home" class="on"><b>&#9632;</b>Home</button>
+  <button id="t-orders"><b>&#9776;</b>Orders</button>
+  <button id="t-new"><b>&#43;</b>New order</button>
+  <button id="t-sup"><b>&#9679;</b>Suppliers</button>
+</div></nav>
+<div id="sheet-root"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+function h(t,a){var e=document.createElement(t);a=a||{};for(var k in a){var v=a[k];if(k==="class")e.className=v;else if(k.indexOf("on")===0)e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v)}
+ for(var i=2;i<arguments.length;i++){var c=arguments[i];if(!Array.isArray(c))c=[c];for(var j=0;j<c.length;j++){var x=c[j];if(x==null||x===false)continue;e.append(x.nodeType?x:document.createTextNode(String(x)))}}return e}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fmt(s){if(!s)return"";var p=s.split("-");if(p.length!==3)return s;var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return Number(p[2])+" "+m[Number(p[1])-1]+" "+p[0]}
+function num(v){var n=parseInt(String(v).replace(/[^0-9]/g,""),10);return isNaN(n)?0:n}
+function money(v){var n=Math.round(Number(v)||0);return "Rs "+n.toLocaleString("en-US")}
+function key(s,p){return String(s).trim().toLowerCase()+"|"+String(p).trim().toLowerCase()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function short(e){return e?String(e).split("@")[0]:""}
+
+var lines=[],suppliersList=[],costs={},payments=[];
+var db=null,auth=null,me="",isAdmin=false,ready={lines:false,sups:false};
+var unsubs=[];
+var tab="home",flt={sup:"",status:"all",q:""},sheet=null,listBox=null,newState=null;
+var ADMINS=(window.APP_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
+
+function calc(l){var rec=0,r=l.receipts||[];for(var i=0;i<r.length;i++)rec+=r[i].qty;return{rec:rec,pending:Math.max(0,l.ordered-rec),extra:Math.max(0,rec-l.ordered)}}
+function status(l){var c=calc(l);return c.pending>0?"p":(c.extra>0?"e":"d")}
+function credit(sup,prod){var c=0,k=key(sup,prod);for(var i=0;i<lines.length;i++){var l=lines[i];if(key(l.supplier,l.product)===k)c+=calc(l).extra-(l.adj||0)}return Math.max(0,c)}
+function netExtra(supName){var seen={},t=0;lines.forEach(function(l){if(supName&&l.supplier.trim()!==supName)return;var k=key(l.supplier,l.product);if(seen[k])return;seen[k]=1;t+=credit(l.supplier,l.product)});return t}
+function costOf(l){return Number(costs[l.id])||0}
+function lastCost(sup,prod){var k=key(sup,prod);for(var i=0;i<lines.length;i++){var l=lines[i];if(key(l.supplier,l.product)===k&&costs[l.id]!=null)return costs[l.id]}return ""}
+function supNames(){var s={};suppliersList.forEach(function(x){s[x.name]=1});return Object.keys(s).sort(function(a,b){return a.localeCompare(b)})}
+function productsOf(sup){var s={};lines.forEach(function(l){if(!sup||l.supplier.trim().toLowerCase()===sup.trim().toLowerCase())s[l.product.trim()]=1});return Object.keys(s).sort()}
+function supStats(name){
+  var g={o:0,r:0,p:0,e:0,pl:0,due:0,paid:0};
+  lines.forEach(function(l){if(l.supplier.trim()!==name)return;var c=calc(l);g.o+=l.ordered;g.r+=c.rec;g.p+=c.pending;if(c.pending>0)g.pl++;g.due+=c.rec*costOf(l)});
+  g.e=netExtra(name);
+  payments.forEach(function(p){if(p.supplier===name)g.paid+=Number(p.amount)||0});
+  g.bal=g.due-g.paid;return g;
+}
+function toast(m){var t=h("div",{class:"toast"},m);document.body.append(t);setTimeout(function(){t.remove()},2400)}
+function fail(e){toast("Could not save. Check connection or permission.");try{console.error(e)}catch(x){}}
+
+/* ---------- sheets ---------- */
+function closeSheet(){sheet=null;$("#sheet-root").textContent=""}
+function openSheet(node,refresh){
+  closeSheet();
+  var bg=h("div",{class:"sheetbg",onclick:function(e){if(e.target===bg)closeSheet()}},h("div",{class:"sheet"},node));
+  $("#sheet-root").append(bg);sheet={refresh:refresh||null};
+}
+function confirmBtn(label,fn){
+  var armed=false,t=null;
+  var b=h("button",{class:"danger sm",onclick:function(){
+    if(!armed){armed=true;b.textContent="Tap again to confirm";t=setTimeout(function(){armed=false;b.textContent=label},3000)}
+    else{clearTimeout(t);fn()}}},label);
+  return b;
+}
+function byId(id){for(var i=0;i<lines.length;i++)if(lines[i].id===id)return lines[i];return null}
+function supByName(n){for(var i=0;i<suppliersList.length;i++)if(suppliersList[i].name===n)return suppliersList[i];return null}
+
+/* ---------- images ---------- */
+function compress(file){
+  return new Promise(function(res,rej){
+    var fr=new FileReader();fr.onerror=rej;
+    fr.onload=function(){var im=new Image();im.onerror=rej;
+      im.onload=function(){var M=1100,w=im.width,h2=im.height,s=Math.min(1,M/Math.max(w,h2));w=Math.round(w*s);h2=Math.round(h2*s);
+        var c=document.createElement("canvas");c.width=w;c.height=h2;c.getContext("2d").drawImage(im,0,0,w,h2);
+        var q=0.7,d=c.toDataURL("image/jpeg",q);while(d.length>700000&&q>0.3){q-=0.1;d=c.toDataURL("image/jpeg",q)}res(d)};
+      im.src=fr.result};
+    fr.readAsDataURL(file);
+  });
+}
+function viewImage(src){
+  openSheet(h("div",{},h("img",{class:"bigimg",src:src,alt:"Bill"}),h("button",{class:"block",style:"margin-top:12px",onclick:closeSheet},"Close")));
+}
+
+/* ---------- Home ---------- */
+function renderHome(){
+  var m=$("#main");m.textContent="";
+  if(!lines.length){m.append(h("div",{class:"card empty"},suppliersList.length?"No orders yet.":"Welcome.",h("br"),suppliersList.length?"Tap New order to add your first one.":"Start by adding a supplier in the Suppliers tab."));return}
+  var T={o:0,r:0,p:0,e:0,due:0,paid:0};
+  lines.forEach(function(l){var c=calc(l);T.o+=l.ordered;T.r+=c.rec;T.p+=c.pending;T.due+=c.rec*costOf(l)});
+  T.e=netExtra("");
+  payments.forEach(function(p){T.paid+=Number(p.amount)||0});
+  m.append(h("div",{class:"grid4"},
+    h("div",{class:"stat"},h("b",{},T.o),h("span",{},"Ordered")),
+    h("div",{class:"stat r"},h("b",{},T.r),h("span",{},"Received")),
+    h("div",{class:"stat p"},h("b",{},T.p),h("span",{},"Pending")),
+    h("div",{class:"stat e"},h("b",{},T.e),h("span",{},"Extra"))));
+  if(isAdmin){
+    m.append(h("div",{class:"grid3"},
+      h("div",{class:"stat"},h("b",{class:"money"},money(T.due)),h("span",{},"Received value")),
+      h("div",{class:"stat r"},h("b",{class:"money"},money(T.paid)),h("span",{},"Paid")),
+      h("div",{class:"stat p due"},h("b",{class:"money"},money(T.due-T.paid)),h("span",{},"Balance due"))));
+  }
+  m.append(h("h2",{},"Suppliers"));
+  var names={};lines.forEach(function(l){names[l.supplier.trim()]=1});suppliersList.forEach(function(s){names[s.name]=1});
+  Object.keys(names).sort().forEach(function(n){var g=supStats(n);
+    var pct=g.o>0?Math.min(100,Math.round(Math.min(g.r,g.o)/g.o*100)):100;
+    m.append(h("div",{class:"card"},
+      h("div",{class:"row"},h("b",{class:"sp"},n),g.p>0?h("span",{class:"pill p"},g.pl+" pending"):h("span",{class:"pill d"},"All received")),
+      h("div",{class:"bar"},h("i",{style:"width:"+pct+"%"})),
+      h("div",{class:"nums"},h("div",{},h("b",{},g.o),"Ordered"),h("div",{},h("b",{},g.r),"Received"),h("div",{class:"p"},h("b",{},g.p),"Pending"),h("div",{class:"e"},h("b",{},g.e),"Extra")),
+      isAdmin?h("div",{class:"row due",style:"margin-top:10px"},h("span",{class:"mut sp"},"Balance due"),h("b",{class:"money"},money(g.bal))):null,
+      h("div",{class:"row",style:"margin-top:12px"},
+        h("button",{class:"ghost sm sp",onclick:function(){flt={sup:n,status:"all",q:""};setTab("orders")}},"View orders"),
+        g.p>0?h("button",{class:"ghost sm sp",onclick:function(){copyPending(n)}},"Copy pending list"):null)));
+  });
+  m.append(h("button",{class:"ghost block",style:"margin-top:6px",onclick:exportCsv},"Export to Excel (CSV)"));
+}
+function copyPending(sup){
+  var out=[sup+" - pending items:"];
+  lines.forEach(function(l){if(l.supplier.trim()===sup){var c=calc(l);if(c.pending>0)out.push("- "+l.product+": "+c.pending)}});
+  var txt=out.join("\n"),done=false;
+  try{navigator.clipboard.writeText(txt).then(function(){toast("Copied")},function(){fallbackCopy(txt)});done=true}catch(e){}
+  if(!done)fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  var ta=h("textarea",{rows:"8",readonly:"readonly"});ta.value=txt;
+  openSheet(h("div",{},h("h3",{},"Pending list"),h("p",{class:"mut"},"Select all and copy."),ta,h("button",{class:"block",style:"margin-top:12px",onclick:closeSheet},"Close")));
+  setTimeout(function(){ta.focus();ta.select()},50);
+}
+function csvCell(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCsv(){
+  var head=["Date","Supplier","Product","Ordered","Extra adjusted","Received","Pending","Extra"];
+  if(isAdmin)head=head.concat(["Cost per piece","Received value"]);
+  head=head.concat(["Added by","Note"]);
+  var rows=[head];
+  lines.slice().reverse().forEach(function(l){var c=calc(l);
+    var r=[l.date,l.supplier,l.product,l.ordered,l.adj,c.rec,c.pending,c.extra];
+    if(isAdmin)r=r.concat([costOf(l),c.rec*costOf(l)]);
+    r=r.concat([short(l.by),l.note]);rows.push(r)});
+  var txt="﻿"+rows.map(function(r){return r.map(csvCell).join(",")}).join("\r\n");
+  try{
+    var blob=new Blob([txt],{type:"text/csv;charset=utf-8"});var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="supplier-orders-"+today()+".csv";document.body.append(a);a.click();a.remove();toast("Downloaded");
+  }catch(e){fallbackCopy(txt)}
+}
+
+/* ---------- Orders ---------- */
+function renderOrders(){
+  var m=$("#main");m.textContent="";
+  var sel=h("select",{onchange:function(e){flt.sup=e.target.value;renderList()}},h("option",{value:""},"All suppliers"));
+  fillSupSelect(sel,flt.sup);
+  var q=h("input",{type:"search",placeholder:"Search product",value:flt.q,oninput:function(e){flt.q=e.target.value;renderList()}});
+  var chips=h("div",{class:"chips"});
+  [["all","All"],["p","Pending"],["e","Extra"],["d","Complete"]].forEach(function(s){
+    chips.append(h("button",{class:"chip"+(flt.status===s[0]?" on":""),onclick:function(){flt.status=s[0];Array.prototype.forEach.call(chips.children,function(c){c.classList.remove("on")});this.classList.add("on");renderList()}},s[1]))});
+  listBox=h("div",{});
+  m.append(h("div",{class:"row"},h("div",{class:"sp"},sel),h("div",{class:"sp"},q)),h("div",{style:"height:8px"}),chips,listBox);
+  renderList();
+}
+function fillSupSelect(sel,cur){
+  sel.querySelectorAll("option:not([value=''])").forEach(function(o){o.remove()});
+  var names={};lines.forEach(function(l){names[l.supplier.trim()]=1});suppliersList.forEach(function(s){names[s.name]=1});
+  Object.keys(names).sort().forEach(function(s){var o=h("option",{value:s},s);if(s===cur)o.selected=true;sel.append(o)});
+}
+function renderList(){
+  if(!listBox)return;listBox.textContent="";
+  var qq=flt.q.trim().toLowerCase();
+  var arr=lines.filter(function(l){
+    if(flt.sup&&l.supplier.trim()!==flt.sup)return false;
+    if(flt.status!=="all"&&status(l)!==flt.status)return false;
+    if(qq&&l.product.toLowerCase().indexOf(qq)<0)return false;return true});
+  if(!arr.length){listBox.append(h("div",{class:"empty"},lines.length?"Nothing matches this filter.":"No orders yet."));return}
+  arr.forEach(function(l){
+    var c=calc(l),st=status(l);
+    var pct=l.ordered>0?Math.min(100,Math.round(Math.min(c.rec,l.ordered)/l.ordered*100)):100;
+    var pill=st==="p"?h("span",{class:"pill p"},"Pending "+c.pending):(st==="e"?h("span",{class:"pill e"},"Extra "+c.extra):h("span",{class:"pill d"},"Complete"));
+    listBox.append(h("div",{class:"card"},
+      h("div",{class:"row"},h("div",{class:"sp"},h("b",{},l.product),h("div",{class:"mut"},l.supplier+" · "+fmt(l.date))),pill),
+      h("div",{class:"bar"},h("i",{style:"width:"+pct+"%"})),
+      h("div",{class:"nums"},h("div",{},h("b",{},l.ordered),"Ordered"),h("div",{},h("b",{},c.rec),"Received"),h("div",{class:"p"},h("b",{},c.pending),"Pending"),h("div",{class:"e"},h("b",{},c.extra),"Extra")),
+      isAdmin?h("div",{class:"mut",style:"margin-top:8px"},"Cost "+money(costOf(l))+" each · Received value "+money(c.rec*costOf(l))):null,
+      (l.adj>0)?h("div",{class:"hint"},"Earlier extra of "+l.adj+" was adjusted in this order."):null,
+      l.note?h("div",{class:"mut",style:"margin-top:6px"},l.note):null,
+      h("div",{class:"mut",style:"margin-top:6px"},"Added by "+short(l.by)+((l.billCount>0)?" · Bills: "+l.billCount:"")),
+      h("div",{class:"row",style:"margin-top:12px"},
+        h("button",{class:"sm sp",onclick:function(){openReceive(l.id)}},"Receive"),
+        isAdmin?h("button",{class:"ghost sm",onclick:function(){openEdit(l.id)}},"Edit"):null)));
+  });
+}
+
+/* ---------- Receive sheet ---------- */
+function openReceive(id){
+  var qty=h("input",{type:"number",inputmode:"numeric",min:"1",placeholder:"Quantity received"});
+  var dt=h("input",{type:"date",value:today()});
+  var note=h("input",{type:"text",placeholder:"Note (optional)"});
+  var file=h("input",{type:"file",accept:"image/*",style:"display:none"});
+  var head=h("div",{}),listEl=h("div",{}),thumbs=h("div",{class:"thumbs"}),billStatus=h("div",{class:"mut"});
+  var loadedFor=-1;
+  function loadBills(){
+    var l=byId(id);if(!l)return;
+    if(loadedFor===(l.billCount||0))return;loadedFor=l.billCount||0;
+    db.collection("bills").where("lineId","==",id).get().then(function(snap){
+      thumbs.textContent="";
+      var arr=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return(a.createdAt||0)-(b.createdAt||0)});
+      if(!arr.length){billStatus.textContent="No bill photos yet.";return}
+      billStatus.textContent=arr.length+" bill photo"+(arr.length>1?"s":"");
+      arr.forEach(function(b){
+        var box=h("div",{},h("img",{src:b.img,alt:"Bill",onclick:function(){viewImage(b.img)}}),h("div",{class:"mut",style:"font-size:11px"},fmt(b.date)));
+        thumbs.append(box);
+      });
+    },function(){billStatus.textContent="Could not load bills."});
+  }
+  function refresh(){
+    var l=byId(id);if(!l){closeSheet();return}
+    var c=calc(l);head.textContent="";listEl.textContent="";
+    head.append(h("h3",{},l.product),h("div",{class:"mut"},l.supplier),
+      h("div",{class:"nums",style:"margin-top:12px"},h("div",{},h("b",{},l.ordered),"Ordered"),h("div",{},h("b",{},c.rec),"Received"),h("div",{class:"p"},h("b",{},c.pending),"Pending"),h("div",{class:"e"},h("b",{},c.extra),"Extra")));
+    var r=l.receipts||[];
+    if(r.length){listEl.append(h("h2",{},"Received so far"));
+      r.forEach(function(x,i){listEl.append(h("div",{class:"rec"},h("div",{class:"sp"},h("b",{},"+"+x.qty)," ",h("span",{class:"mut"},fmt(x.date)+(x.by?" · "+short(x.by):"")+(x.note?" · "+x.note:""))),
+        isAdmin?confirmBtn("Delete",function(){var n=(byId(id).receipts||[]).slice();n.splice(i,1);db.collection("lines").doc(id).update({receipts:n}).then(function(){toast("Deleted")},fail)}):null))})}
+    loadBills();
+  }
+  var l0=byId(id);if(!l0)return;
+  var pend=calc(l0).pending;
+  file.addEventListener("change",function(){
+    var f=file.files&&file.files[0];if(!f)return;
+    billStatus.textContent="Saving photo...";
+    compress(f).then(function(d){
+      var bid=uid();
+      return db.collection("bills").doc(bid).set({lineId:id,supplier:l0.supplier,product:l0.product,img:d,date:dt.value||today(),by:me,createdAt:Date.now()}).then(function(){
+        return db.collection("lines").doc(id).update({billCount:firebase.firestore.FieldValue.increment(1)});
+      });
+    }).then(function(){toast("Bill photo saved");file.value=""},function(e){billStatus.textContent="Could not save photo.";fail(e)});
+  });
+  var node=h("div",{},head,
+    h("label",{},"Quantity received"),qty,
+    h("div",{class:"row",style:"margin-top:8px"},pend>0?h("button",{class:"ghost sm",onclick:function(){qty.value=pend}},"Fill pending ("+pend+")"):null),
+    h("label",{},"Date"),dt,h("label",{},"Note"),note,
+    h("button",{class:"block",style:"margin-top:16px",onclick:function(){
+      var q=num(qty.value);if(q<1){toast("Enter quantity");return}
+      var cur=byId(id);if(!cur)return;
+      var n=(cur.receipts||[]).slice();n.push({qty:q,date:dt.value||today(),note:note.value.trim(),by:me,at:Date.now()});
+      db.collection("lines").doc(id).update({receipts:n}).then(function(){
+        var c=calc(Object.assign({},cur,{receipts:n}));
+        toast(c.extra>0?"Saved. Extra "+c.extra:(c.pending>0?"Saved. Pending "+c.pending:"Saved. Complete"));
+        qty.value="";note.value="";
+      },fail)}},"Add received"),
+    listEl,
+    h("h2",{},"Bill photos"),billStatus,thumbs,
+    h("button",{class:"ghost block",style:"margin-top:10px",onclick:function(){file.click()}},"Add bill photo"),file,
+    h("button",{class:"ghost block",style:"margin-top:14px",onclick:closeSheet},"Close"));
+  openSheet(node,refresh);refresh();
+}
+
+/* ---------- Edit sheet (admin) ---------- */
+function openEdit(id){
+  var l=byId(id);if(!l||!isAdmin)return;
+  var prod=h("input",{type:"text",value:l.product});
+  var ord=h("input",{type:"number",inputmode:"numeric",min:"0",value:l.ordered});
+  var cost=h("input",{type:"number",inputmode:"decimal",min:"0",value:costs[id]!=null?costs[id]:""});
+  var dt=h("input",{type:"date",value:l.date||today()});
+  var note=h("input",{type:"text",value:l.note||""});
+  var node=h("div",{},h("h3",{},"Edit order"),h("div",{class:"mut"},l.supplier),
+    h("label",{},"Product"),prod,h("label",{},"Quantity ordered"),ord,h("label",{},"Cost per piece (Rs)"),cost,h("label",{},"Date"),dt,h("label",{},"Note"),note,
+    h("button",{class:"block",style:"margin-top:16px",onclick:function(){
+      if(!prod.value.trim()){toast("Product is required");return}
+      var c=parseFloat(cost.value);
+      Promise.all([
+        db.collection("lines").doc(id).update({product:prod.value.trim(),ordered:num(ord.value),date:dt.value,note:note.value.trim()}),
+        isNaN(c)?Promise.resolve():db.collection("costs").doc(id).set({cost:c})
+      ]).then(function(){toast("Saved");closeSheet()},fail)}},"Save changes"),
+    h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"ghost sp",onclick:closeSheet},"Cancel"),
+      confirmBtn("Delete order",function(){
+        db.collection("bills").where("lineId","==",id).get().then(function(snap){
+          var b=db.batch();snap.docs.forEach(function(d){b.delete(d.ref)});b.delete(db.collection("lines").doc(id));b.delete(db.collection("costs").doc(id));return b.commit();
+        }).then(function(){toast("Order deleted");closeSheet()},fail)})));
+  openSheet(node);
+}
+
+/* ---------- New order ---------- */
+function renderNew(){
+  var m=$("#main");m.textContent="";
+  if(!suppliersList.length){
+    m.append(h("div",{class:"card empty"},"Add a supplier first.",h("br"),h("button",{style:"margin-top:12px",onclick:function(){setTab("sup")}},"Go to Suppliers")));
+    return;
+  }
+  var sup=h("select",{},h("option",{value:""},"Choose supplier"));
+  supNames().forEach(function(n){sup.append(h("option",{value:n},n))});
+  if(flt.sup){sup.value=flt.sup}
+  var dt=h("input",{type:"date",value:today()});
+  var note=h("input",{type:"text",placeholder:"Note (optional)"});
+  var rowsBox=h("div",{}),rows=[];
+  function hints(){
+    var used={};
+    rows.forEach(function(r){
+      var p=r.prod.value.trim(),w=num(r.qty.value);r.hint.textContent="";
+      if(!sup.value||!p)return;
+      var k=key(sup.value,p),c=credit(sup.value,p)-(used[k]||0);
+      if(c>0&&w>0){var use=Math.min(c,w);used[k]=(used[k]||0)+use;r.hint.textContent="Extra in hand: "+c+". Order "+(w-use)+" only (extra "+use+" adjusted)."}
+      else if(c>0){r.hint.textContent="Extra in hand: "+c+". It will be adjusted automatically."}
+    });
+  }
+  function addRow(){
+    var prod=h("input",{type:"text",placeholder:"Product",list:"dl-prod",autocomplete:"off"});
+    var qty=h("input",{type:"number",inputmode:"numeric",min:"1",placeholder:"Qty"});
+    var cost=isAdmin?h("input",{type:"number",inputmode:"decimal",min:"0",placeholder:"Cost"}):null;
+    var hint=h("div",{class:"hint"});
+    var box=h("div",{class:"line-row"},h("div",{class:isAdmin?"three":"two"},prod,qty,cost),hint,
+      h("div",{style:"margin-top:8px"},h("button",{class:"ghost sm",onclick:function(){if(rows.length<2){prod.value="";qty.value="";if(cost)cost.value="";hints();return}rows=rows.filter(function(r){return r.box!==box});box.remove();hints()}},"Remove")));
+    var r={prod:prod,qty:qty,cost:cost,hint:hint,box:box};rows.push(r);rowsBox.append(box);
+    prod.addEventListener("input",function(){if(cost&&cost.value===""&&sup.value){var lc=lastCost(sup.value,prod.value);if(lc!=="")cost.value=lc}hints()});
+    qty.addEventListener("input",hints);
+  }
+  newState={hints:hints};
+  sup.addEventListener("change",function(){fillDL("dl-prod",productsOf(sup.value));hints()});
+  addRow();
+  var saveBtn=h("button",{class:"block",style:"margin-top:14px",onclick:function(){
+    var s=sup.value;if(!s){toast("Choose a supplier");return}
+    var items=rows.map(function(r){return{p:r.prod.value.trim(),w:num(r.qty.value),c:r.cost?parseFloat(r.cost.value):NaN}}).filter(function(x){return x.p&&x.w>0});
+    if(!items.length){toast("Add at least one product with quantity");return}
+    var used={},now=Date.now(),ops=[];
+    items.forEach(function(x,i){
+      var k=key(s,x.p),c=credit(s,x.p)-(used[k]||0),use=Math.min(Math.max(0,c),x.w);used[k]=(used[k]||0)+use;
+      var id=uid();
+      ops.push(db.collection("lines").doc(id).set({supplier:s,product:x.p,ordered:x.w-use,adj:use,date:dt.value||today(),note:note.value.trim(),receipts:[],billCount:0,by:me,createdAt:now+i}));
+      if(isAdmin&&!isNaN(x.c))ops.push(db.collection("costs").doc(id).set({cost:x.c}));
+    });
+    saveBtn.disabled=true;
+    Promise.all(ops).then(function(){toast("Order saved");flt={sup:s,status:"all",q:""};setTab("orders")},function(e){saveBtn.disabled=false;fail(e)});
+  }},"Save order");
+  m.append(h("div",{class:"card"},
+    h("label",{style:"margin-top:0"},"Supplier"),sup,
+    h("label",{},"Date"),dt,
+    h("h2",{style:"margin-left:0"},"Products"),rowsBox,
+    h("button",{class:"ghost block",style:"margin-top:10px",onclick:function(){addRow()}},"+ Add another product"),
+    h("label",{},"Order note"),note,saveBtn),
+    h("p",{class:"mut"},"If a supplier sent extra earlier, it is adjusted automatically when you order the same product again."));
+  fillDL("dl-prod",productsOf(sup.value));
+}
+function fillDL(id,items){var d=$("#"+id);if(!d){d=h("datalist",{id:id});document.body.append(d)}d.textContent="";items.forEach(function(x){d.append(h("option",{value:x}))})}
+
+/* ---------- Suppliers ---------- */
+function renderSuppliers(){
+  var m=$("#main");m.textContent="";
+  m.append(h("button",{class:"block",style:"margin-bottom:12px",onclick:function(){openSupplierForm(null)}},"+ Add supplier"));
+  if(!suppliersList.length){m.append(h("div",{class:"card empty"},"No suppliers yet."));return}
+  suppliersList.slice().sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(s){
+    var g=supStats(s.name);
+    m.append(h("div",{class:"card"},
+      h("div",{class:"row"},h("div",{class:"sp"},h("b",{},s.name),h("div",{class:"mut"},[s.city,s.phone].filter(Boolean).join(" · ")||"No details")),g.p>0?h("span",{class:"pill p"},"Pending "+g.p):h("span",{class:"pill d"},"Clear")),
+      isAdmin?h("div",{class:"row due",style:"margin-top:8px"},h("span",{class:"mut sp"},"Balance due"),h("b",{class:"money"},money(g.bal))):null,
+      h("div",{class:"row",style:"margin-top:12px"},
+        h("button",{class:"sm sp",onclick:function(){openSupplier(s.id)}},"Open"),
+        h("button",{class:"ghost sm sp",onclick:function(){flt={sup:s.name,status:"all",q:""};setTab("orders")}},"Orders"))));
+  });
+}
+function openSupplierForm(id){
+  var s=id?suppliersList.filter(function(x){return x.id===id})[0]:null;
+  var name=h("input",{type:"text",placeholder:"Supplier name",value:s?s.name:"",readonly:s?"readonly":null});
+  var phone=h("input",{type:"tel",placeholder:"Phone",value:s?(s.phone||""):""});
+  var city=h("input",{type:"text",placeholder:"City",value:s?(s.city||""):""});
+  var note=h("input",{type:"text",placeholder:"Note",value:s?(s.note||""):""});
+  var node=h("div",{},h("h3",{},s?"Edit supplier":"New supplier"),
+    h("label",{},"Name"),name,s?h("div",{class:"mut"},"Name cannot be changed after orders are linked."):null,
+    h("label",{},"Phone"),phone,h("label",{},"City"),city,h("label",{},"Note"),note,
+    h("button",{class:"block",style:"margin-top:16px",onclick:function(){
+      var n=name.value.trim();if(!n){toast("Enter name");return}
+      if(!s&&suppliersList.some(function(x){return x.name.toLowerCase()===n.toLowerCase()})){toast("This supplier already exists");return}
+      var data={name:n,phone:phone.value.trim(),city:city.value.trim(),note:note.value.trim()};
+      var p=s?db.collection("suppliers").doc(s.id).update(data):db.collection("suppliers").doc(uid()).set(Object.assign({createdAt:Date.now()},data));
+      p.then(function(){toast("Saved");closeSheet()},fail)}},"Save"),
+    h("button",{class:"ghost block",style:"margin-top:10px",onclick:closeSheet},"Cancel"));
+  openSheet(node);
+}
+function openSupplier(id){
+  var amt=h("input",{type:"number",inputmode:"decimal",min:"0",placeholder:"Amount paid (Rs)"});
+  var dt=h("input",{type:"date",value:today()});
+  var note=h("input",{type:"text",placeholder:"Note (optional)"});
+  var head=h("div",{}),payBox=h("div",{});
+  function refresh(){
+    var s=suppliersList.filter(function(x){return x.id===id})[0];if(!s){closeSheet();return}
+    var g=supStats(s.name);head.textContent="";payBox.textContent="";
+    head.append(h("h3",{},s.name),h("div",{class:"mut"},[s.city,s.phone].filter(Boolean).join(" · ")),s.note?h("div",{class:"mut"},s.note):h("span"),
+      h("div",{class:"nums",style:"margin-top:12px"},h("div",{},h("b",{},g.o),"Ordered"),h("div",{},h("b",{},g.r),"Received"),h("div",{class:"p"},h("b",{},g.p),"Pending"),h("div",{class:"e"},h("b",{},g.e),"Extra")));
+    if(isAdmin){
+      head.append(h("div",{class:"grid3",style:"margin-top:12px"},
+        h("div",{class:"stat"},h("b",{class:"money"},money(g.due)),h("span",{},"Billed")),
+        h("div",{class:"stat r"},h("b",{class:"money"},money(g.paid)),h("span",{},"Paid")),
+        h("div",{class:"stat p due"},h("b",{class:"money"},money(g.bal)),h("span",{},"Balance"))));
+      var mine=payments.filter(function(p){return p.supplier===s.name}).sort(function(a,b){return(b.createdAt||0)-(a.createdAt||0)});
+      if(mine.length){payBox.append(h("h2",{},"Payments"));
+        mine.forEach(function(p){payBox.append(h("div",{class:"rec"},h("div",{class:"sp"},h("b",{class:"money"},money(p.amount))," ",h("span",{class:"mut"},fmt(p.date)+(p.note?" · "+p.note:""))),
+          confirmBtn("Delete",function(){db.collection("payments").doc(p.id).delete().then(function(){toast("Deleted")},fail)})))})}
+    }
+  }
+  var s0=suppliersList.filter(function(x){return x.id===id})[0];if(!s0)return;
+  var node=h("div",{},head,
+    isAdmin?h("div",{},h("h2",{},"Add payment"),amt,h("label",{},"Date"),dt,h("label",{},"Note"),note,
+      h("button",{class:"block",style:"margin-top:12px",onclick:function(){
+        var a=parseFloat(amt.value);if(isNaN(a)||a<=0){toast("Enter amount");return}
+        db.collection("payments").doc(uid()).set({supplier:s0.name,amount:a,date:dt.value||today(),note:note.value.trim(),by:me,createdAt:Date.now()}).then(function(){toast("Payment saved");amt.value="";note.value=""},fail)}},"Save payment"),payBox):null,
+    h("div",{class:"row",style:"margin-top:14px"},
+      isAdmin?h("button",{class:"ghost sm sp",onclick:function(){openSupplierForm(id)}},"Edit details"):null,
+      h("button",{class:"ghost sm sp",onclick:function(){copyPending(s0.name)}},"Copy pending")),
+    h("button",{class:"ghost block",style:"margin-top:10px",onclick:closeSheet},"Close"));
+  openSheet(node,refresh);refresh();
+}
+
+/* ---------- navigation ---------- */
+function setTab(t){
+  tab=t;closeSheet();listBox=null;newState=null;
+  ["home","orders","new","sup"].forEach(function(x){$("#t-"+x).classList.toggle("on",x===t)});
+  if(!(ready.lines&&ready.sups))return;
+  draw();window.scrollTo(0,0);
+}
+function draw(){
+  if(tab==="home")renderHome();else if(tab==="orders")renderOrders();else if(tab==="new")renderNew();else renderSuppliers();
+}
+$("#t-home").onclick=function(){setTab("home")};
+$("#t-orders").onclick=function(){flt={sup:"",status:"all",q:""};setTab("orders")};
+$("#t-new").onclick=function(){setTab("new")};
+$("#t-sup").onclick=function(){setTab("sup")};
+
+var firstDrawn=false;
+function afterData(){
+  if(!(ready.lines&&ready.sups))return;
+  var pend=0;lines.forEach(function(l){if(calc(l).pending>0)pend++});
+  $("#sub").textContent=short(me)+" ("+(isAdmin?"Admin":"Staff")+") · "+lines.length+" order lines · "+pend+" pending";
+  fillDL("dl-sup",supNames());
+  if(!firstDrawn){firstDrawn=true;draw();return}
+  if(tab==="home")renderHome();
+  else if(tab==="orders"){var s=$("#main select");if(s)fillSupSelect(s,flt.sup);renderList()}
+  else if(tab==="sup")renderSuppliers();
+  else if(tab==="new"){if(newState)newState.hints()}
+  if(sheet&&sheet.refresh)sheet.refresh();
+}
+function docsOf(snap){return snap.docs.map(function(d){var x=Object.assign({},d.data());x.id=d.id;return x})}
+function onLines(snap){
+  var arr=docsOf(snap).map(function(x){x.ordered=Number(x.ordered)||0;x.adj=Number(x.adj)||0;x.billCount=Number(x.billCount)||0;
+    x.receipts=Array.isArray(x.receipts)?x.receipts.map(function(r){return{qty:Number(r.qty)||0,date:r.date||"",note:r.note||"",by:r.by||""}}):[];
+    x.supplier=String(x.supplier||"");x.product=String(x.product||"");return x});
+  arr.sort(function(a,b){return(b.createdAt||0)-(a.createdAt||0)});
+  lines=arr;ready.lines=true;afterData();
+}
+function onSups(snap){suppliersList=docsOf(snap).map(function(x){x.name=String(x.name||"");return x});ready.sups=true;afterData()}
+
+/* ---------- auth ---------- */
+var outBtn=h("button",{class:"ghost sm",style:"display:none",onclick:function(){if(auth)auth.signOut()}},"Sign out");
+$("header.top .row").append(outBtn);
+function showLogin(){
+  outBtn.style.display="none";$("#sub").textContent="Please sign in";
+  var em=h("input",{type:"email",placeholder:"Email",autocomplete:"username"});
+  var pw=h("input",{type:"password",placeholder:"Password",autocomplete:"current-password"});
+  var err=h("div",{class:"hint",style:"color:var(--bad)"});
+  var btn=h("button",{class:"block",style:"margin-top:14px",onclick:go},"Sign in");
+  function go(){err.textContent="";btn.disabled=true;auth.signInWithEmailAndPassword(em.value.trim(),pw.value).catch(function(){btn.disabled=false;err.textContent="Wrong email or password."})}
+  pw.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
+  $("#main").replaceChildren(h("div",{class:"card"},h("h3",{style:"margin:0 0 4px"},"Sign in"),h("label",{},"Email"),em,h("label",{},"Password"),pw,err,btn));
+}
+function stopAll(){unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[]}
+var cfg=window.FIREBASE_CONFIG;
+if(!cfg||!cfg.apiKey||String(cfg.apiKey).indexOf("PASTE")===0){
+  $("#sub").textContent="Setup needed";
+  $("#main").replaceChildren(h("div",{class:"card empty"},"Firebase is not connected yet. Open firebase-config.js and paste your Firebase settings."));
+}else{
+  firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();
+  auth.onAuthStateChanged(function(u){
+    stopAll();ready={lines:false,sups:false};lines=[];suppliersList=[];costs={};payments=[];firstDrawn=false;closeSheet();
+    if(!u){me="";isAdmin=false;showLogin();return}
+    me=(u.email||"").toLowerCase();isAdmin=ADMINS.indexOf(me)>=0;
+    outBtn.style.display="";$("#sub").textContent="Loading...";
+    $("#main").replaceChildren(h("div",{class:"empty"},"Loading..."));
+    var timer=setTimeout(function(){if(!(ready.lines&&ready.sups))$("#main").replaceChildren(h("div",{class:"card empty"},"Could not load data. Check internet and reload."))},15000);
+    var onErr=function(){clearTimeout(timer);$("#main").replaceChildren(h("div",{class:"card empty"},"No permission or connection problem. Reload, or ask the admin."))};
+    unsubs.push(db.collection("lines").onSnapshot(function(s){clearTimeout(timer);onLines(s)},onErr));
+    unsubs.push(db.collection("suppliers").onSnapshot(function(s){clearTimeout(timer);onSups(s)},onErr));
+    if(isAdmin){
+      unsubs.push(db.collection("costs").onSnapshot(function(s){costs={};s.docs.forEach(function(d){costs[d.id]=Number(d.data().cost)||0});afterData()},function(){}));
+      unsubs.push(db.collection("payments").onSnapshot(function(s){payments=docsOf(s);afterData()},function(){}));
+    }
+  });
+}
+})();
+</script>
+</body>
+</html>
