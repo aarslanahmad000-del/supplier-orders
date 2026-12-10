@@ -82,6 +82,11 @@ nav.tabs button.on{color:var(--brand)}
 .warn{font-size:12.5px;color:var(--pend);margin-top:6px}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .btnrow button{flex:1 1 auto}
+.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stat.tap{position:relative}.stat.tap:active,.nums .tap:active{opacity:.6}
+.stat .go{position:absolute;right:6px;top:4px;font-style:normal;font-size:14px;color:var(--mut)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill.r{background:var(--ok-bg);color:var(--ok)}
 </style>
 </head>
 <body>
@@ -92,7 +97,7 @@ nav.tabs button.on{color:var(--brand)}
 <nav class="tabs"><div class="in">
   <button id="t-home" class="on"><b>&#9632;</b>Home</button>
   <button id="t-orders"><b>&#9776;</b>Orders</button>
-  <button id="t-new"><b>&#43;</b>New order</button>
+  <button id="t-bil"><b>&#9707;</b>Bilty</button>
   <button id="t-prod"><b>&#9670;</b>Products</button>
   <button id="t-sup"><b>&#9679;</b>Suppliers</button>
 </div></nav>
@@ -117,7 +122,7 @@ function key(s,p){return String(s).trim().toLowerCase()+"|"+String(p).trim().toL
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function short(e){return e?String(e).split("@")[0]:""}
 
-var lines=[],suppliersList=[],catalog=[],costs={},payments=[],ORD=[];
+var lines=[],suppliersList=[],catalog=[],costs={},payments=[],ORD=[],BIL=[];
 var db=null,auth=null,me="",isAdmin=false,ready={lines:false,sups:false};
 var unsubs=[];
 var tab="home",flt={sup:"",status:"all",q:"",month:""},sheet=null,listBox=null,newState=null;
@@ -147,6 +152,7 @@ function gkey(l){return l.orderId||("k:"+l.supplier.trim()+"|"+(l.date||""))}
 function buildOrders(){
   var map={},arr=[];
   lines.forEach(function(l){
+    if(String(l.orderId||"").indexOf("x-")===0)return; /* received without an order: shown in Bilty and Extra only */
     var k=gkey(l),o=map[k];
     if(!o){o=map[k]={key:k,supplier:l.supplier.trim(),date:l.date||"",note:"",lines:[],created:0,qo:0,qr:0,qp:0,qe:0,ordV:0,recV:0,penV:0,paid:0,missing:0};arr.push(o)}
     o.lines.push(l);if(l.note&&!o.note)o.note=l.note;o.created=Math.max(o.created,l.createdAt||0);
@@ -239,11 +245,13 @@ function renderHome(){
   var T={o:0,r:0,p:0,ordV:0,recV:0,penV:0,paid:0,unpaid:0};
   ORD.forEach(function(o){T.o+=o.qo;T.r+=o.qr;T.p+=o.qp;T.ordV+=o.ordV;T.recV+=o.recV;T.penV+=o.penV;if(o.bal>0)T.unpaid++});
   payments.forEach(function(p){T.paid+=Number(p.amount)||0});
+  function tile(cls,val,label,go){return h("div",{class:"stat tap "+cls,role:"button",tabindex:"0",onclick:go},h("b",{},val),h("span",{},label),h("i",{class:"go"},"\u203A"))}
   m.append(h("div",{class:"grid4"},
-    h("div",{class:"stat"},h("b",{},T.o),h("span",{},"Ordered")),
-    h("div",{class:"stat r"},h("b",{},T.r),h("span",{},"Received")),
-    h("div",{class:"stat p"},h("b",{},T.p),h("span",{},"Pending")),
-    h("div",{class:"stat e"},h("b",{},netExtra("")),h("span",{},"Extra"))));
+    tile("",T.o,"Ordered",function(){flt={sup:"",status:"all",q:"",month:""};setTab("orders")}),
+    tile("r",T.r,"Received",function(){bq={sup:"",month:"",q:""};setTab("bil")}),
+    tile("p",T.p,"Pending",function(){flt.sup="";setTab("pending")}),
+    tile("e",netExtra(""),"Extra",function(){flt.sup="";setTab("extra")})));
+  m.append(h("div",{class:"mut",style:"margin:-4px 2px 10px"},"Tap Pending or Extra to see the products."));
   if(isAdmin){
     m.append(h("h2",{style:"margin-top:4px"},"Money (all suppliers)"),moneyBox({ordV:T.ordV,recV:T.recV,penV:T.penV,paid:T.paid}));
     m.append(h("div",{class:"mut",style:"margin:6px 2px 0"},"Balance to pay = value of goods received minus payments made. Unpaid orders: "+T.unpaid));
@@ -254,9 +262,10 @@ function renderHome(){
     m.append(h("div",{class:"card"},
       h("div",{class:"row"},h("b",{class:"sp"},n),g.p>0?h("span",{class:"pill p"},g.pn+" pending"):h("span",{class:"pill d"},"All received")),
       h("div",{class:"bar"},h("i",{style:"width:"+pct+"%"})),
-      h("div",{class:"nums"},h("div",{},h("b",{},g.o),"Ordered"),h("div",{},h("b",{},g.r),"Received"),h("div",{class:"p"},h("b",{},g.p),"Pending"),h("div",{class:"e"},h("b",{},g.e),"Extra")),
+      h("div",{class:"nums"},h("div",{},h("b",{},g.o),"Ordered"),h("div",{},h("b",{},g.r),"Received"),h("div",{class:"p tap",onclick:function(){flt.sup=n;setTab("pending")}},h("b",{},g.p),"Pending"),h("div",{class:"e tap",onclick:function(){flt.sup=n;setTab("extra")}},h("b",{},g.e),"Extra")),
       isAdmin?moneyBox(g):null,
       h("div",{class:"btnrow"},
+        h("button",{class:"ghost sm",onclick:function(){bq={sup:n,month:"",q:""};setTab("bil")}},"Bilty"),
         h("button",{class:"ghost sm",onclick:function(){flt={sup:n,status:"all",q:"",month:""};setTab("orders")}},"View orders"),
         isAdmin?h("button",{class:"ghost sm",onclick:function(){openPay(n,"")}},"Add payment"):null,
         g.p>0?h("button",{class:"ghost sm",onclick:function(){copyPending(n)}},"Copy pending"):null)));
@@ -318,7 +327,7 @@ function renderOrders(){
   cl.forEach(function(s){
     chips.append(h("button",{class:"chip"+(flt.status===s[0]?" on":""),onclick:function(){flt.status=s[0];Array.prototype.forEach.call(chips.children,function(c){c.classList.remove("on")});this.classList.add("on");renderList()}},s[1]))});
   listBox=h("div",{});
-  m.append(h("div",{class:"row"},h("div",{class:"sp"},sel),h("div",{class:"sp"},msel)),h("div",{style:"height:8px"}),q,h("div",{style:"height:8px"}),chips,listBox);
+  m.append(h("button",{class:"block",style:"margin-bottom:12px",onclick:function(){setTab("new")}},"+ New order"),h("div",{class:"row"},h("div",{class:"sp"},sel),h("div",{class:"sp"},msel)),h("div",{style:"height:8px"}),q,h("div",{style:"height:8px"}),chips,listBox);
   renderList();
 }
 function fillSupSelect(sel,cur){
@@ -329,7 +338,9 @@ function orderMatches(o){
   if(flt.sup&&o.supplier!==flt.sup)return false;
   if(flt.month&&o.date.slice(0,7)!==flt.month)return false;
   if(flt.status==="u"){if(!(o.bal>0))return false}
-  else if(flt.status!=="all"&&o.st!==flt.status)return false;
+  else if(flt.status==="p"){if(!(o.qp>0))return false}
+  else if(flt.status==="e"){if(!(o.qe>0))return false}
+  else if(flt.status==="d"){if(o.qp>0||o.qe>0)return false}
   var qq=flt.q.trim().toLowerCase();
   if(qq&&!o.lines.some(function(l){return l.product.toLowerCase().indexOf(qq)>=0}))return false;
   return true;
@@ -341,7 +352,7 @@ function renderList(){
   arr.forEach(function(o){listBox.append(orderCard(o))});
 }
 function orderCard(o){
-  var pill=o.st==="p"?h("span",{class:"pill p"},"Pending "+o.qp):(o.st==="e"?h("span",{class:"pill e"},"Extra "+o.qe):h("span",{class:"pill d"},"Complete"));
+  var pill=h("div",{class:"pills"},o.qp>0?h("span",{class:"pill p"},"Pending "+o.qp):null,o.qe>0?h("span",{class:"pill e"},"Extra "+o.qe):null,(o.qp<1&&o.qe<1)?h("span",{class:"pill d"},"Complete"):null);
   var pct=o.qo>0?Math.min(100,Math.round(Math.min(o.qr,o.qo)/o.qo*100)):100;
   var card=h("div",{class:"card ordcard"});
   var head=h("div",{class:"ordhead"},
@@ -361,41 +372,280 @@ function orderCard(o){
         h("div",{class:"mini"},h("i",{style:"width:"+p+"%"}))),tag));
   });
   body.append(h("div",{class:"btnrow"},
-    h("button",{onclick:function(){openOrderReceive(o.key)}},"Receive items"),
+    h("button",{onclick:function(){openNewBilty({supplier:o.supplier,items:o.lines.filter(function(l){return calc(l).pending>0}).map(function(l){return{p:l.product,q:""}})})}},"Receive in bilty"),
     isAdmin?h("button",{class:"ghost",onclick:function(){openPay(o.supplier,o.key)}},"Pay"):null,
     h("button",{class:"ghost",onclick:function(){openBills(o.key,o)}},"Bills"),
     isAdmin?h("button",{class:"ghost",onclick:function(){openOrderEdit(o.key)}},"Edit order"):null));
   card.append(head,body);return card;
 }
 
-/* ---------- Receive all items of an order ---------- */
-function openOrderReceive(k){
-  var o=findOrder(k);if(!o)return;
+/* ---------- BILTY: what came in each shipment ---------- */
+/* A bilty = one shipment received. Every receipt carries bid (bilty id), bno (bilty number), tr (transport). */
+var bq={sup:"",month:"",q:""};
+function buildBilties(){
+  var map={},arr=[];
+  lines.forEach(function(l){(l.receipts||[]).forEach(function(r,i){
+    var bid=r.bid||("o:"+l.supplier.trim()+"|"+(r.date||"")),b=map[bid];
+    if(!b){b=map[bid]={key:bid,legacy:!r.bid,supplier:l.supplier.trim(),date:r.date||"",bno:"",tr:"",note:"",by:r.by||"",at:0,items:{},list:[],total:0,extra:0,refs:[]};arr.push(b)}
+    if(r.bno&&!b.bno)b.bno=r.bno;if(r.tr&&!b.tr)b.tr=r.tr;if(r.note&&!b.note)b.note=r.note;
+    var ik=l.product.trim().toLowerCase(),it=b.items[ik];
+    if(!it){it=b.items[ik]={product:l.product.trim(),qty:0,ex:0};b.list.push(it)}
+    it.qty+=r.qty;b.total+=r.qty;if(r.ex){it.ex+=r.qty;b.extra+=r.qty}
+    b.refs.push({lineId:l.id,i:i});b.at=Math.max(b.at,r.at||0);
+  })});
+  arr.forEach(function(b){b.list.sort(function(x,y){return x.product.localeCompare(y.product)})});
+  arr.sort(function(a,b){return a.date<b.date?1:(a.date>b.date?-1:b.at-a.at)});
+  return arr;
+}
+function findBilty(k){for(var i=0;i<BIL.length;i++)if(BIL[i].key===k)return BIL[i];return null}
+function pendingGroups(sup){
+  var map={},arr=[];
+  lines.forEach(function(l){
+    if(sup&&l.supplier.trim()!==sup)return;var c=calc(l);if(c.pending<1)return;
+    var k=key(l.supplier,l.product),g=map[k];
+    if(!g){g=map[k]={supplier:l.supplier.trim(),product:l.product.trim(),pending:0,dates:[]};arr.push(g)}
+    g.pending+=c.pending;if(l.date)g.dates.push(l.date);
+  });
+  arr.sort(function(a,b){return a.supplier.localeCompare(b.supplier)||a.product.localeCompare(b.product)});
+  return arr;
+}
+function extraGroups(sup){
+  var seen={},arr=[];
+  lines.forEach(function(l){
+    if(sup&&l.supplier.trim()!==sup)return;var k=key(l.supplier,l.product);if(seen[k])return;seen[k]=1;
+    var c=credit(l.supplier,l.product);if(c>0)arr.push({supplier:l.supplier.trim(),product:l.product.trim(),extra:c});
+  });
+  arr.sort(function(a,b){return a.supplier.localeCompare(b.supplier)||a.product.localeCompare(b.product)});
+  return arr;
+}
+/* Split each received quantity: first against pending order lines (oldest first), the rest is extra. */
+function planReceipt(sup,items,meta){
+  var add={},created=[],now=Date.now(),seq=0,pend={},against=0,extra=0;
+  lines.forEach(function(l){pend[l.id]=calc(l).pending});
+  function rec(q,ex){var r={qty:q,date:meta.date,note:meta.note,by:me,at:now+(seq++),bid:meta.bid,bno:meta.bno,tr:meta.tr};if(ex)r.ex=1;return r}
+  items.forEach(function(it){
+    var k=key(sup,it.p),rest=it.q;
+    var ls=lines.filter(function(l){return key(l.supplier,l.product)===k}).sort(function(a,b){return(a.createdAt||0)-(b.createdAt||0)});
+    ls.forEach(function(l){
+      if(rest<1||pend[l.id]<1)return;var t=Math.min(pend[l.id],rest);pend[l.id]-=t;rest-=t;against+=t;
+      (add[l.id]=add[l.id]||[]).push(rec(t,false));
+    });
+    if(rest>0){
+      extra+=rest;
+      if(ls.length)(add[ls[ls.length-1].id]=add[ls[ls.length-1].id]||[]).push(rec(rest,true));
+      else{var id=uid();created.push({id:id,doc:{supplier:sup,product:it.p,ordered:0,adj:0,date:meta.date,note:"Received without an order",receipts:[rec(rest,true)],billCount:0,by:me,createdAt:now+seq,orderId:"x-"+meta.bid}})}
+    }
+  });
+  return{add:add,created:created,against:against,extra:extra};
+}
+
+function renderBilty(){
+  var m=$("#main");m.textContent="";
+  m.append(h("button",{class:"block",style:"margin-bottom:12px",onclick:function(){openNewBilty(null)}},"+ New bilty (shipment received)"));
+  var sel=h("select",{onchange:function(e){bq.sup=e.target.value;list()}},h("option",{value:""},"All suppliers"));
+  allSupNames().forEach(function(s){var o=h("option",{value:s},s);if(s===bq.sup)o.selected=true;sel.append(o)});
+  var months={};BIL.forEach(function(b){if(b.date)months[b.date.slice(0,7)]=1});
+  var msel=h("select",{onchange:function(e){bq.month=e.target.value;list()}},h("option",{value:""},"All dates"));
+  Object.keys(months).sort().reverse().forEach(function(k){var o=h("option",{value:k},fmtMonth(k));if(k===bq.month)o.selected=true;msel.append(o)});
+  var q=h("input",{type:"search",placeholder:"Search product or bilty number",value:bq.q,oninput:function(e){bq.q=e.target.value;list()}});
+  var box=h("div",{});
+  m.append(h("div",{class:"row"},h("div",{class:"sp"},sel),h("div",{class:"sp"},msel)),h("div",{style:"height:8px"}),q,h("div",{style:"height:8px"}),box,
+    h("div",{class:"btnrow"},h("button",{class:"ghost",onclick:exportBiltyCsv},"Export bilty (CSV)")));
+  function list(){
+    box.textContent="";var qq=bq.q.trim().toLowerCase();
+    var arr=BIL.filter(function(b){
+      if(bq.sup&&b.supplier!==bq.sup)return false;if(bq.month&&b.date.slice(0,7)!==bq.month)return false;
+      if(qq&&b.bno.toLowerCase().indexOf(qq)<0&&!b.list.some(function(i){return i.product.toLowerCase().indexOf(qq)>=0}))return false;return true});
+    if(!arr.length){box.append(h("div",{class:"empty"},BIL.length?"Nothing matches this filter.":"No bilty yet. When a shipment arrives, tap + New bilty and enter what came."));return}
+    arr.forEach(function(b){box.append(biltyCard(b))});
+  }
+  list();
+}
+function biltyCard(b){
+  var title=b.legacy?"Earlier receipts":(b.bno?"Bilty "+b.bno:"Bilty");
+  var card=h("div",{class:"card"},
+    h("div",{class:"row"},h("div",{class:"sp"},h("b",{style:"font-size:17px"},b.supplier),
+      h("div",{class:"mut"},title+" · "+fmt(b.date)+(b.tr?" · "+b.tr:"")+(b.by?" · by "+short(b.by):""))),
+      h("span",{class:"pill r"},b.total+" pcs")),
+    b.note?h("div",{class:"mut",style:"margin-top:6px"},b.note):null);
+  b.list.forEach(function(it){
+    card.append(h("div",{class:"prow"},h("div",{class:"sp"},h("b",{},it.product),
+      h("div",{class:"mut"},it.ex>0?(it.qty-it.ex)+" for order · "+it.ex+" extra":"Against order")),
+      h("span",{class:"pill "+(it.ex>0?"e":"d")},"+"+it.qty)));
+  });
+  card.append(h("div",{class:"btnrow"},
+    h("button",{class:"ghost sm",onclick:function(){openBiltyPhotos(b)}},"Photos"),
+    (isAdmin&&!b.legacy)?h("button",{class:"ghost sm",onclick:function(){openBiltyEdit(b.key)}},"Edit / Delete"):null,
+    isAdmin&&b.legacy?h("button",{class:"ghost sm",onclick:function(){openBiltyEdit(b.key)}},"Delete"):null));
+  return card;
+}
+function exportBiltyCsv(){
+  var rows=[["Date","Supplier","Bilty no","Transport","Product","Qty","Of which extra","Note"]];
+  BIL.forEach(function(b){b.list.forEach(function(i){rows.push([b.date,b.supplier,b.bno,b.tr,i.product,i.qty,i.ex,b.note])})});
+  download("bilty.csv",rows);
+}
+function openBiltyPhotos(b){
+  var file=h("input",{type:"file",accept:"image/*",style:"display:none"});
+  var thumbs=h("div",{class:"thumbs"}),st=h("div",{class:"mut"},"Loading...");
+  function load(){
+    if(b.legacy){st.textContent="Earlier receipts have no bilty photos. Photos added on a product or order are in those sheets.";return}
+    loadBillThumbs("biltyId",b.key,thumbs,st);
+  }
+  file.addEventListener("change",function(){
+    var f=file.files&&file.files[0];if(!f)return;st.textContent="Saving photo...";
+    saveBill(f,{biltyId:b.key,orderKey:"",lineId:"",supplier:b.supplier,date:b.date||today()}).then(function(){toast("Photo saved");file.value="";load()},function(e){st.textContent="Could not save photo.";fail(e)});
+  });
+  openSheet(h("div",{},h("h3",{},"Bilty photos"),h("div",{class:"mut"},b.supplier+" · "+fmt(b.date)+(b.bno?" · "+b.bno:"")),st,thumbs,
+    b.legacy?null:h("button",{class:"block",style:"margin-top:14px",onclick:function(){file.click()}},"Add photo"),file,
+    h("button",{class:"ghost block",style:"margin-top:10px",onclick:closeSheet},"Close")));
+  load();
+}
+
+/* ---------- New bilty (receive a shipment) ---------- */
+function openNewBilty(pre){
+  pre=pre||{};
+  var sup=h("select",{},h("option",{value:""},"Choose supplier"));
+  supNames().forEach(function(n){sup.append(h("option",{value:n},n))});
+  if(pre.supplier)sup.value=pre.supplier;
   var dt=h("input",{type:"date",value:today()});
+  var bno=h("input",{type:"text",placeholder:"Bilty number (optional)"});
+  var tr=h("input",{type:"text",placeholder:"Transport / courier (optional)"});
   var note=h("input",{type:"text",placeholder:"Note (optional)"});
   var file=h("input",{type:"file",accept:"image/*",style:"display:none"}),fileInfo=h("div",{class:"mut"});
-  file.addEventListener("change",function(){fileInfo.textContent=file.files&&file.files[0]?"Bill photo ready: "+file.files[0].name:""});
-  var rows=[],list=h("div",{});
-  o.lines.forEach(function(l){
-    var c=calc(l),inp=h("input",{type:"number",inputmode:"numeric",min:"0",placeholder:"Received now"});
-    rows.push({id:l.id,inp:inp});
-    list.append(h("div",{class:"line-row"},h("div",{class:"row"},h("b",{class:"sp"},l.product),h("span",{class:"mut"},"Ordered "+l.ordered+" · Pending "+c.pending)),h("div",{style:"margin-top:8px"},inp)));
-  });
-  var saveBtn=h("button",{class:"block",style:"margin-top:16px",onclick:function(){
-    var jobs=[],f=file.files&&file.files[0],any=false;
-    rows.forEach(function(r){var q=num(r.inp.value);if(q<1)return;any=true;var cur=byId(r.id);if(!cur)return;
-      var n=(cur.receipts||[]).slice();n.push({qty:q,date:dt.value||today(),note:note.value.trim(),by:me,at:Date.now()});
-      jobs.push(db.collection("lines").doc(r.id).update({receipts:n}))});
-    if(!any&&!f){toast("Enter at least one quantity");return}
-    if(f)jobs.push(saveBill(f,{orderKey:k,lineId:"",supplier:o.supplier,date:dt.value||today()}));
+  file.addEventListener("change",function(){fileInfo.textContent=file.files&&file.files[0]?"Photo ready: "+file.files[0].name:""});
+  var rowsBox=h("div",{}),rows=[],sum=h("div",{class:"mut",style:"margin-top:10px"});
+  function pendOf(p){var g=pendingGroups(sup.value).filter(function(x){return key(x.supplier,x.product)===key(sup.value,p)})[0];return g?g.pending:0}
+  function hints(){
+    var tot=0;
+    rows.forEach(function(r){
+      var p=r.prod.value.trim(),q=num(r.qty.value);r.hint.textContent="";tot+=q;
+      if(!sup.value||!p)return;
+      var pe=pendOf(p);
+      if(!inList(sup.value,p)&&!pe)r.hint.textContent="New product, it will be added to your Products list. ";
+      if(q>0){
+        if(pe>=q)r.hint.textContent+="All "+q+" go against pending ("+pe+" pending).";
+        else if(pe>0)r.hint.textContent+=pe+" against pending, "+(q-pe)+" will be EXTRA.";
+        else r.hint.textContent+="Nothing pending for this product, all "+q+" will be saved as EXTRA.";
+      }else r.hint.textContent+=pe>0?"Pending: "+pe:"Nothing pending";
+    });
+    sum.textContent=tot>0?"Total in this bilty: "+tot+" pieces":"";
+  }
+  function addRow(p,q){
+    var prod=h("input",{type:"text",placeholder:"Product",list:"dl-prod",autocomplete:"off",value:p||""});
+    var qty=h("input",{type:"number",inputmode:"numeric",min:"1",placeholder:"Qty received",value:q||""});
+    var hint=h("div",{class:"hint"});
+    var box=h("div",{class:"line-row"},h("div",{class:"two"},prod,qty),hint,
+      h("div",{style:"margin-top:8px"},h("button",{class:"ghost sm",onclick:function(){if(rows.length<2){prod.value="";qty.value="";hints();return}rows=rows.filter(function(r){return r.box!==box});box.remove();hints()}},"Remove")));
+    rows.push({prod:prod,qty:qty,hint:hint,box:box});rowsBox.append(box);
+    prod.addEventListener("input",hints);qty.addEventListener("input",hints);
+  }
+  function setRows(list){rowsBox.textContent="";rows=[];if(!list.length)addRow();list.forEach(function(x){addRow(x.p,x.q)});hints()}
+  sup.addEventListener("change",function(){fillDL("dl-prod",productOptions(sup.value));setRows([]) });
+  fillDL("dl-prod",productOptions(sup.value));
+  if(pre.items&&pre.items.length)setRows(pre.items);else addRow();
+  hints();
+  var saveBtn=h("button",{class:"block",style:"margin-top:16px",onclick:save},"Save bilty");
+  function save(){
+    var s=sup.value;if(!s){toast("Choose a supplier");return}
+    var seen={},items=[];
+    rows.forEach(function(r){var p=r.prod.value.trim(),q=num(r.qty.value);if(!p||q<1)return;var k=p.toLowerCase();
+      if(seen[k]){seen[k].q+=q}else{seen[k]={p:p,q:q};items.push(seen[k])}});
+    if(!items.length){toast("Add at least one product with quantity");return}
+    var f=file.files&&file.files[0],bid=uid(),day=dt.value||today();
+    var plan=planReceipt(s,items,{bid:bid,bno:bno.value.trim(),tr:tr.value.trim(),note:note.value.trim(),date:day});
+    var batch=db.batch(),now=Date.now();
+    Object.keys(plan.add).forEach(function(id){batch.update(db.collection("lines").doc(id),{receipts:firebase.firestore.FieldValue.arrayUnion.apply(null,plan.add[id])})});
+    plan.created.forEach(function(c){batch.set(db.collection("lines").doc(c.id),c.doc)});
+    items.forEach(function(x,i){if(!findCat(s,x.p))batch.set(db.collection("suppliers").doc(uid()),{kind:"product",name:x.p,supplier:s,createdAt:now+i})});
     saveBtn.disabled=true;
-    Promise.all(jobs).then(function(){toast("Saved");closeSheet()},function(e){saveBtn.disabled=false;fail(e)});
-  }},"Save received");
-  openSheet(h("div",{},h("h3",{},"Receive items"),h("div",{class:"mut"},o.supplier+" · order of "+fmt(o.date)),
-    h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"ghost sm",onclick:function(){rows.forEach(function(r){var l=byId(r.id);if(l){var p=calc(l).pending;r.inp.value=p>0?p:""}})}},"Fill all pending")),
-    list,h("label",{},"Date"),dt,h("label",{},"Note"),note,
-    h("button",{class:"ghost block",style:"margin-top:12px",onclick:function(){file.click()}},"Add bill photo (optional)"),file,fileInfo,
+    batch.commit().then(function(){
+      return f?saveBill(f,{biltyId:bid,orderKey:"",lineId:"",supplier:s,date:day}):null;
+    }).then(function(){
+      toast("Bilty saved. "+plan.against+" for orders"+(plan.extra>0?", "+plan.extra+" extra":""));
+      closeSheet();bq={sup:s,month:"",q:""};setTab("bil");
+    },function(e){saveBtn.disabled=false;fail(e)});
+  }
+  openSheet(h("div",{},h("h3",{},"New bilty"),h("div",{class:"mut"},"Enter what came in this shipment. It is matched with pending orders automatically; anything more than pending is saved as extra."),
+    h("label",{},"Supplier"),sup,h("label",{},"Date received"),dt,h("label",{},"Bilty number"),bno,h("label",{},"Transport"),tr,
+    h("h2",{style:"margin-left:0"},"What came in this shipment"),
+    h("div",{class:"row",style:"margin-bottom:6px"},h("button",{class:"ghost sm",onclick:function(){
+      if(!sup.value){toast("Choose a supplier first");return}
+      var g=pendingGroups(sup.value);if(!g.length){toast("Nothing pending for this supplier");return}
+      setRows(g.map(function(x){return{p:x.product,q:x.pending}}))}},"Fill from pending items")),
+    rowsBox,h("button",{class:"ghost block",style:"margin-top:10px",onclick:function(){addRow();hints()}},"+ Add another product"),sum,
+    h("label",{},"Note"),note,
+    h("button",{class:"ghost block",style:"margin-top:12px",onclick:function(){file.click()}},"Add bilty / bill photo (optional)"),file,fileInfo,
     saveBtn,h("button",{class:"ghost block",style:"margin-top:10px",onclick:closeSheet},"Cancel")));
+}
+
+/* ---------- Edit / delete a bilty (admin) ---------- */
+function openBiltyEdit(k){
+  var b=findBilty(k);if(!b||!isAdmin)return;
+  var dt=h("input",{type:"date",value:b.date||today()});
+  var bno=h("input",{type:"text",value:b.bno||"",placeholder:"Bilty number"});
+  var tr=h("input",{type:"text",value:b.tr||"",placeholder:"Transport"});
+  var note=h("input",{type:"text",value:b.note||"",placeholder:"Note"});
+  function rewrite(fn){
+    var byLine={};b.refs.forEach(function(r){(byLine[r.lineId]=byLine[r.lineId]||[]).push(r.i)});
+    var batch=db.batch(),extra=[];
+    Object.keys(byLine).forEach(function(id){
+      var l=byId(id);if(!l)return;var idx={};byLine[id].forEach(function(i){idx[i]=1});
+      var n=[];(l.receipts||[]).forEach(function(r,i){if(idx[i]){var x=fn(r);if(x)n.push(x)}else n.push(r)});
+      batch.update(db.collection("lines").doc(id),{receipts:n});
+      if(!n.length&&l.ordered===0&&String(l.orderId||"").indexOf("x-")===0)batch.delete(db.collection("lines").doc(id));
+    });
+    return batch;
+  }
+  openSheet(h("div",{},h("h3",{},"Edit bilty"),h("div",{class:"mut"},b.supplier+" · "+b.total+" pieces"),
+    b.legacy?h("div",{class:"mut"},"These are earlier receipts, only delete is possible."):h("div",{},
+      h("label",{},"Date"),dt,h("label",{},"Bilty number"),bno,h("label",{},"Transport"),tr,h("label",{},"Note"),note,
+      h("button",{class:"block",style:"margin-top:16px",onclick:function(){
+        rewrite(function(r){return Object.assign({},r,{date:dt.value||r.date,bno:bno.value.trim(),tr:tr.value.trim(),note:note.value.trim()})}).commit().then(function(){toast("Saved");closeSheet()},fail)}},"Save changes")),
+    h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"ghost sp",onclick:closeSheet},"Cancel"),
+      confirmBtn("Delete bilty",function(){
+        rewrite(function(){return null}).commit().then(function(){
+          if(b.legacy)return;return db.collection("bills").where("biltyId","==",k).get().then(function(s){return Promise.all(s.docs.map(function(d){return db.collection("bills").doc(d.id).delete()}))})
+        }).then(function(){toast("Bilty deleted. Stock goes back to pending.");closeSheet()},fail)})),
+    h("div",{class:"mut",style:"margin-top:8px"},"Deleting a bilty removes what it received, so those items become pending again.")));
+}
+
+/* ---------- Pending and Extra views (from Home) ---------- */
+function renderPending(){
+  var m=$("#main");m.textContent="";
+  var g=pendingGroups(flt.sup),tot=0;g.forEach(function(x){tot+=x.pending});
+  m.append(h("div",{class:"row",style:"margin-bottom:10px"},h("h2",{class:"sp",style:"margin:0"},"Pending items"),h("button",{class:"ghost sm",onclick:function(){setTab("home")}},"Back")));
+  m.append(h("div",{class:"mut",style:"margin-bottom:10px"},(flt.sup?flt.sup+" · ":"")+g.length+" products · "+tot+" pieces still to come"));
+  if(!g.length){m.append(h("div",{class:"card empty"},"Nothing pending. All ordered items have been received."));return}
+  var bySup={};g.forEach(function(x){(bySup[x.supplier]=bySup[x.supplier]||[]).push(x)});
+  Object.keys(bySup).sort().forEach(function(s){
+    var card=h("div",{class:"card"},h("div",{class:"row"},h("b",{class:"sp",style:"font-size:17px"},s),h("span",{class:"pill p"},bySup[s].reduce(function(a,x){return a+x.pending},0)+" pcs")));
+    bySup[s].forEach(function(x){
+      var oldest=x.dates.sort()[0];
+      card.append(h("div",{class:"prow",onclick:function(){openNewBilty({supplier:s,items:[{p:x.product,q:x.pending}]})}},
+        h("div",{class:"sp"},h("b",{},x.product),h("div",{class:"mut"},oldest?"Ordered since "+fmt(oldest):"")),h("span",{class:"pill p"},"Pending "+x.pending)));
+    });
+    card.append(h("div",{class:"btnrow"},
+      h("button",{class:"sm",onclick:function(){openNewBilty({supplier:s,items:bySup[s].map(function(x){return{p:x.product,q:x.pending}})})}},"Receive in a bilty"),
+      h("button",{class:"ghost sm",onclick:function(){copyPending(s)}},"Copy list")));
+    m.append(card);
+  });
+  m.append(h("div",{class:"mut"},"Tap a product to receive it in a bilty."));
+}
+function renderExtra(){
+  var m=$("#main");m.textContent="";
+  var g=extraGroups(flt.sup),tot=0;g.forEach(function(x){tot+=x.extra});
+  m.append(h("div",{class:"row",style:"margin-bottom:10px"},h("h2",{class:"sp",style:"margin:0"},"Extra items"),h("button",{class:"ghost sm",onclick:function(){setTab("home")}},"Back")));
+  m.append(h("div",{class:"mut",style:"margin-bottom:10px"},(flt.sup?flt.sup+" · ":"")+g.length+" products · "+tot+" extra pieces in hand"));
+  if(!g.length){m.append(h("div",{class:"card empty"},"No extra. Nothing was received over the ordered quantity."));return}
+  var bySup={};g.forEach(function(x){(bySup[x.supplier]=bySup[x.supplier]||[]).push(x)});
+  Object.keys(bySup).sort().forEach(function(s){
+    var card=h("div",{class:"card"},h("div",{class:"row"},h("b",{class:"sp",style:"font-size:17px"},s),h("span",{class:"pill e"},bySup[s].reduce(function(a,x){return a+x.extra},0)+" extra")));
+    bySup[s].forEach(function(x){
+      card.append(h("div",{class:"prow"},h("div",{class:"sp"},h("b",{},x.product),h("div",{class:"mut"},"Will be cut from your next order of this product")),h("span",{class:"pill e"},"Extra "+x.extra)));
+    });
+    card.append(h("div",{class:"btnrow"},h("button",{class:"sm",onclick:function(){flt.sup=s;setTab("new")}},"New order for "+s)));
+    m.append(card);
+  });
 }
 
 /* ---------- One product line ---------- */
@@ -418,8 +668,8 @@ function openLine(id){
       h("div",{class:"nums",style:"margin-top:12px"},h("div",{},h("b",{},l.ordered),"Ordered"),h("div",{},h("b",{},c.rec),"Received"),h("div",{class:"p"},h("b",{},c.pending),"Pending"),h("div",{class:"e"},h("b",{},c.extra),"Extra")),
       isAdmin?h("div",{class:"mut",style:"margin-top:8px"},"Cost "+money(costOf(l))+" each · Ordered "+money(l.ordered*costOf(l))+" · Received "+money(c.rec*costOf(l))):null);
     var r=l.receipts||[];
-    if(r.length){listEl.append(h("h2",{},"Received so far"));
-      r.forEach(function(x,i){listEl.append(h("div",{class:"rec"},h("div",{class:"sp"},h("b",{},"+"+x.qty)," ",h("span",{class:"mut"},fmt(x.date)+(x.by?" · "+short(x.by):"")+(x.note?" · "+x.note:""))),
+    if(r.length){listEl.append(h("h2",{},"Received in bilty"));
+      r.forEach(function(x,i){listEl.append(h("div",{class:"rec"},h("div",{class:"sp"},h("b",{},"+"+x.qty)," ",h("span",{class:"mut"},fmt(x.date)+(x.bno?" · Bilty "+x.bno:"")+(x.ex?" · extra":"")+(x.by?" · "+short(x.by):"")+(x.note?" · "+x.note:""))),
         isAdmin?confirmBtn("Delete",function(){var n=(byId(id).receipts||[]).slice();n.splice(i,1);db.collection("lines").doc(id).update({receipts:n}).then(function(){toast("Deleted")},fail)}):null))})}
     loadBills();
   }
@@ -433,18 +683,7 @@ function openLine(id){
     }).then(function(){toast("Bill photo saved");file.value=""},function(e){billStatus.textContent="Could not save photo.";fail(e)});
   });
   var node=h("div",{},head,
-    h("label",{},"Quantity received"),qty,
-    h("div",{class:"row",style:"margin-top:8px"},pend>0?h("button",{class:"ghost sm",onclick:function(){qty.value=pend}},"Fill pending ("+pend+")"):null),
-    h("label",{},"Date"),dt,h("label",{},"Note"),note,
-    h("button",{class:"block",style:"margin-top:16px",onclick:function(){
-      var q=num(qty.value);if(q<1){toast("Enter quantity");return}
-      var cur=byId(id);if(!cur)return;
-      var n=(cur.receipts||[]).slice();n.push({qty:q,date:dt.value||today(),note:note.value.trim(),by:me,at:Date.now()});
-      db.collection("lines").doc(id).update({receipts:n}).then(function(){
-        var c=calc(Object.assign({},cur,{receipts:n}));
-        toast(c.extra>0?"Saved. Extra "+c.extra:(c.pending>0?"Saved. Pending "+c.pending:"Saved. Complete"));
-        qty.value="";note.value="";
-      },fail)}},"Add received"),
+    h("button",{class:"block",style:"margin-top:14px",onclick:function(){var c=byId(id);if(!c)return;closeSheet();openNewBilty({supplier:c.supplier.trim(),items:[{p:c.product,q:calc(c).pending||""}]})}},"Receive this product in a bilty"),
     listEl,
     h("h2",{},"Bill photos of this product"),billStatus,thumbs,
     h("button",{class:"ghost block",style:"margin-top:10px",onclick:function(){file.click()}},"Add bill photo"),file,
@@ -758,25 +997,27 @@ function openSupplier(id){
 }
 
 /* ---------- navigation ---------- */
+var NAV={home:"home",pending:"home",extra:"home",orders:"orders",new:"orders",bil:"bil",prod:"prod",sup:"sup"};
 function setTab(t){
   tab=t;closeSheet();listBox=null;newState=null;
-  ["home","orders","new","prod","sup"].forEach(function(x){$("#t-"+x).classList.toggle("on",x===t)});
+  ["home","orders","bil","prod","sup"].forEach(function(x){$("#t-"+x).classList.toggle("on",x===NAV[t])});
   if(!(ready.lines&&ready.sups))return;
   draw();window.scrollTo(0,0);
 }
 function draw(){
-  if(tab==="home")renderHome();else if(tab==="orders")renderOrders();else if(tab==="new")renderNew();else if(tab==="prod")renderProducts();else renderSuppliers();
+  if(tab==="home")renderHome();else if(tab==="orders")renderOrders();else if(tab==="new")renderNew();else if(tab==="bil")renderBilty();
+  else if(tab==="pending")renderPending();else if(tab==="extra")renderExtra();else if(tab==="prod")renderProducts();else renderSuppliers();
 }
 $("#t-home").onclick=function(){setTab("home")};
 $("#t-orders").onclick=function(){flt={sup:"",status:"all",q:"",month:""};setTab("orders")};
-$("#t-new").onclick=function(){setTab("new")};
+$("#t-bil").onclick=function(){bq={sup:"",month:"",q:""};setTab("bil")};
 $("#t-prod").onclick=function(){setTab("prod")};
 $("#t-sup").onclick=function(){setTab("sup")};
 
 var firstDrawn=false;
 function afterData(){
   if(!(ready.lines&&ready.sups))return;
-  ORD=buildOrders();
+  ORD=buildOrders();BIL=buildBilties();
   var pend=0;ORD.forEach(function(o){if(o.qp>0)pend++});
   $("#sub").textContent=short(me)+" ("+(isAdmin?"Admin":"Staff")+") · "+ORD.length+" orders · "+pend+" pending";
   fillDL("dl-sup",supNames());
@@ -785,13 +1026,16 @@ function afterData(){
   else if(tab==="orders"){var s=$("#main select");if(s)fillSupSelect(s,flt.sup);renderList()}
   else if(tab==="sup")renderSuppliers();
   else if(tab==="prod")renderProducts();
+  else if(tab==="bil")renderBilty();
+  else if(tab==="pending")renderPending();
+  else if(tab==="extra")renderExtra();
   else if(tab==="new"){if(newState)newState.hints()}
   if(sheet&&sheet.refresh)sheet.refresh();
 }
 function docsOf(snap){return snap.docs.map(function(d){var x=Object.assign({},d.data());x.id=d.id;return x})}
 function onLines(snap){
   var arr=docsOf(snap).map(function(x){x.ordered=Number(x.ordered)||0;x.adj=Number(x.adj)||0;x.billCount=Number(x.billCount)||0;
-    x.receipts=Array.isArray(x.receipts)?x.receipts.map(function(r){return{qty:Number(r.qty)||0,date:r.date||"",note:r.note||"",by:r.by||""}}):[];
+    x.receipts=Array.isArray(x.receipts)?x.receipts.map(function(r){var o=Object.assign({},r);o.qty=Number(r.qty)||0;o.date=r.date||"";o.note=r.note||"";o.by=r.by||"";o.bid=r.bid||"";o.bno=r.bno||"";o.tr=r.tr||"";return o}):[];
     x.supplier=String(x.supplier||"");x.product=String(x.product||"");x.orderId=x.orderId||"";return x});
   arr.sort(function(a,b){return(b.createdAt||0)-(a.createdAt||0)});
   lines=arr;ready.lines=true;afterData();
@@ -820,7 +1064,7 @@ if(!cfg||!cfg.apiKey||String(cfg.apiKey).indexOf("PASTE")===0){
 }else{
   firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();
   auth.onAuthStateChanged(function(u){
-    stopAll();ready={lines:false,sups:false};lines=[];suppliersList=[];catalog=[];costs={};payments=[];ORD=[];firstDrawn=false;closeSheet();
+    stopAll();ready={lines:false,sups:false};lines=[];suppliersList=[];catalog=[];costs={};payments=[];ORD=[];BIL=[];firstDrawn=false;closeSheet();
     if(!u){me="";isAdmin=false;showLogin();return}
     me=(u.email||"").toLowerCase();isAdmin=ADMINS.indexOf(me)>=0;
     outBtn.style.display="";$("#sub").textContent="Loading...";
