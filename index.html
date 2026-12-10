@@ -348,8 +348,46 @@ function orderMatches(o){
   if(qq&&!o.lines.some(function(l){return l.product.toLowerCase().indexOf(qq)>=0}))return false;
   return true;
 }
+function productView(kind){
+  var qq=flt.q.trim().toLowerCase(),g=[];
+  if(kind==="p"){
+    var map={};
+    lines.forEach(function(l){
+      if(flt.sup&&l.supplier.trim()!==flt.sup)return;
+      if(flt.month&&(l.date||"").slice(0,7)!==flt.month)return;
+      if(qq&&l.product.toLowerCase().indexOf(qq)<0)return;
+      var c=calc(l);if(c.pending<1)return;
+      var k=key(l.supplier,l.product),x=map[k];
+      if(!x){x=map[k]={supplier:l.supplier.trim(),product:l.product.trim(),n:0,dates:[]};g.push(x)}
+      x.n+=c.pending;if(l.date)x.dates.push(l.date);
+    });
+  }else{
+    extraGroups(flt.sup).forEach(function(x){
+      if(qq&&x.product.toLowerCase().indexOf(qq)<0)return;
+      g.push({supplier:x.supplier,product:x.product,n:x.extra,dates:[]});
+    });
+  }
+  g.sort(function(a,b){return a.supplier.localeCompare(b.supplier)||a.product.localeCompare(b.product)});
+  var cls=kind==="p"?"p":"e",word=kind==="p"?"Pending":"Extra",tot=0;g.forEach(function(x){tot+=x.n});
+  if(!g.length){listBox.append(h("div",{class:"empty"},kind==="p"?"No pending products for this filter.":"No extra products for this filter."));return}
+  listBox.append(h("div",{class:"mut",style:"margin:4px 2px 10px"},g.length+" product"+(g.length>1?"s":"")+" · "+tot+(kind==="p"?" pieces still to come":" extra pieces in hand")));
+  var bySup={};g.forEach(function(x){(bySup[x.supplier]=bySup[x.supplier]||[]).push(x)});
+  Object.keys(bySup).sort().forEach(function(s){
+    var sum=bySup[s].reduce(function(a,x){return a+x.n},0);
+    var card=h("div",{class:"card"},h("div",{class:"row"},h("b",{class:"sp",style:"font-size:17px"},s),h("span",{class:"pill "+cls},sum+(kind==="p"?" pcs":" extra"))));
+    bySup[s].forEach(function(x){
+      var oldest=x.dates.sort()[0];
+      card.append(h("div",{class:"prow",onclick:kind==="p"?function(){openNewBilty({supplier:s,items:[{p:x.product,q:x.n}]})}:null},
+        h("div",{class:"sp"},h("b",{},x.product),h("div",{class:"mut"},kind==="p"?(oldest?"Ordered since "+fmt(oldest):""):"Will be cut from your next order of this product")),
+        h("span",{class:"pill "+cls},word+" "+x.n)));
+    });
+    card.append(h("div",{class:"btnrow"},kind==="p"?h("button",{class:"sm",onclick:function(){openNewBilty({supplier:s,items:bySup[s].map(function(x){return{p:x.product,q:x.n}})})}},"Receive in a bilty"):h("button",{class:"sm",onclick:function(){flt.sup=s;setTab("new")}},"New order for "+s)));
+    listBox.append(card);
+  });
+}
 function renderList(){
   if(!listBox)return;listBox.textContent="";
+  if(flt.status==="p"||flt.status==="e"){productView(flt.status);return}
   var arr=ORD.filter(orderMatches);
   if(!arr.length){listBox.append(h("div",{class:"empty"},lines.length?"Nothing matches this filter.":"No orders yet."));return}
   arr.forEach(function(o){listBox.append(orderCard(o))});
