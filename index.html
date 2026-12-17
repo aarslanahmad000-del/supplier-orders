@@ -423,7 +423,7 @@ function orderCard(o){
 /* ---------- BILTY: what came in each shipment ---------- */
 /* A bilty = one shipment received. Every receipt carries bid (bilty id), bno (bilty number), tr (transport). */
 var bq={sup:"",month:"",q:""};
-function buildBilties(){
+var EX=null,EX_SRC=null;function biltyEx(id,i){if(EX_SRC!==lines||!EX){EX={};EX_SRC=lines;var g={};lines.forEach(function(l){var k=key(l.supplier,l.product);var x=g[k]=g[k]||{ord:0,rs:[]};x.ord+=Math.max(0,Number(l.ordered)||0);(l.receipts||[]).forEach(function(r,j){x.rs.push({k:l.id+"|"+j,q:Number(r.qty)||0,d:r.date||"",a:r.at||0})})});Object.keys(g).forEach(function(k){var x=g[k],left=x.ord;x.rs.sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:a.a-b.a)});x.rs.forEach(function(r){var t=Math.min(left,r.q);left-=t;EX[r.k]=r.q-t})})}return EX[id+"|"+i]||0}function buildBilties(){
   var map={},arr=[];
   lines.forEach(function(l){(l.receipts||[]).forEach(function(r,i){
     var bid=r.bid||("o:"+l.supplier.trim()+"|"+(r.date||"")),b=map[bid];
@@ -431,7 +431,7 @@ function buildBilties(){
     if(r.bno&&!b.bno)b.bno=r.bno;if(r.tr&&!b.tr)b.tr=r.tr;if(r.note&&!b.note)b.note=r.note;
     var ik=l.product.trim().toLowerCase(),it=b.items[ik];
     if(!it){it=b.items[ik]={product:l.product.trim(),qty:0,ex:0};b.list.push(it)}
-    it.qty+=r.qty;b.total+=r.qty;if(r.ex){it.ex+=r.qty;b.extra+=r.qty}
+    it.qty+=r.qty;b.total+=r.qty;var exq=biltyEx(l.id,i);if(exq>0){it.ex+=exq;b.extra+=exq}
     b.refs.push({lineId:l.id,i:i});b.at=Math.max(b.at,r.at||0);
   })});
   arr.forEach(function(b){b.list.sort(function(x,y){return x.product.localeCompare(y.product)})});
