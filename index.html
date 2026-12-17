@@ -132,7 +132,7 @@ var tab="home",flt={sup:"",status:"all",q:"",month:""},sheet=null,listBox=null,n
 var ADMINS=(window.APP_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
 
 /* ---------- maths ---------- */
-function calc(l){var rec=0,r=l.receipts||[];for(var i=0;i<r.length;i++)rec+=r[i].qty;return{rec:rec,pending:Math.max(0,l.ordered-rec),extra:Math.max(0,rec-l.ordered)}}
+var ALLOC=null,ALLOC_SRC=null;function rawRec(l){var rec=0,r=l.receipts||[];for(var i=0;i<r.length;i++)rec+=Number(r[i].qty)||0;return rec}function buildAlloc(){ALLOC={};ALLOC_SRC=lines;var g={};lines.forEach(function(l){var k=key(l.supplier,l.product);(g[k]=g[k]||[]).push(l)});Object.keys(g).forEach(function(k){var ls=g[k].slice().sort(function(a,b){return(a.createdAt||0)-(b.createdAt||0)});var tot=0;ls.forEach(function(l){tot+=rawRec(l)});ls.forEach(function(l){var t=Math.min(Math.max(0,Number(l.ordered)||0),tot);ALLOC[l.id]=t;tot-=t});if(tot>0)ALLOC[ls[ls.length-1].id]+=tot})}function calc(l){if(ALLOC_SRC!==lines||!ALLOC)buildAlloc();var rec=(l.id in ALLOC)?ALLOC[l.id]:rawRec(l);return{rec:rec,pending:Math.max(0,l.ordered-rec),extra:Math.max(0,rec-l.ordered)}}
 function status(l){var c=calc(l);return c.pending>0?"p":(c.extra>0&&credit(l.supplier,l.product)>0?"e":"d")}
 function credit(sup,prod){var c=0,k=key(sup,prod);for(var i=0;i<lines.length;i++){var l=lines[i];if(key(l.supplier,l.product)===k)c+=calc(l).extra-(l.adj||0)}return Math.max(0,c)}
 function netExtra(supName){var seen={},t=0;lines.forEach(function(l){if(supName&&l.supplier.trim()!==supName)return;var k=key(l.supplier,l.product);if(seen[k])return;seen[k]=1;t+=credit(l.supplier,l.product)});return t}
